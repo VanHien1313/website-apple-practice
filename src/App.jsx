@@ -5,6 +5,7 @@ import AboutPage from './pages/AboutPage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import ManageProductsPage from './pages/ManageProductsPage.jsx';
 import ProductsPage from './pages/ProductsPage.jsx';
+import { AccountPage, AuthFormPage } from './pages/AuthPages.jsx';
 
 const pages = [
   { path: '/', label: 'Trang chủ', Component: HomePage },
@@ -12,6 +13,8 @@ const pages = [
   { path: '/about-us', label: 'Giới thiệu', Component: AboutPage },
   { path: '/admin/products', label: 'Quản lý', Component: ManageProductsPage },
 ];
+
+const authTitles = { '/login': 'Đăng nhập', '/register': 'Đăng ký', '/account': 'Tài khoản' };
 
 function NotFoundPage() {
   return (
@@ -33,7 +36,7 @@ export default function App() {
     const page = pages.find(({ path }) => path === normalizedPath.toLowerCase());
     document.title = page?.path === '/'
       ? 'Aura · Website Apple'
-      : `${page?.label ?? 'Không tìm thấy trang'} · Aura`;
+      : `${page?.label ?? authTitles[normalizedPath.toLowerCase()] ?? 'Không tìm thấy trang'} · Aura`;
 
     if (pathname !== previousPath.current) {
       main.current?.focus({ preventScroll: true });
@@ -52,6 +55,9 @@ export default function App() {
         {pages.map(({ path, Component }) => (
           <Route key={path} path={path} element={<Component />} />
         ))}
+        <Route path="/register" element={<AuthFormPage key="register" register />} />
+        <Route path="/login" element={<AuthFormPage key="login" />} />
+        <Route path="/account" element={<AccountPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </SiteLayout>

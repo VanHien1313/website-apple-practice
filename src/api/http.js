@@ -3,6 +3,7 @@ import axios from 'axios';
 // Một instance Axios dùng chung: mọi request đều bắt đầu từ baseURL này.
 const http = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:5080/api',
+  withCredentials: true,
   headers: { 'Content-Type': 'application/json' },
   timeout: 10000,
 });

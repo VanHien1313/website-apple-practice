@@ -1,10 +1,25 @@
 using AuraApi.Data;
+using AuraApi.Models;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+builder.Services.AddScoped<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = "Aura.Practice.Session";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Strict;
+        options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+            ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    });
+builder.Services.AddAuthorization();
 
 // Đăng ký DbContext, đọc chuỗi kết nối từ appsettings.json -> ConnectionStrings:DefaultConnection
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -16,6 +31,7 @@ var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get
 builder.Services.AddCors(options =>
     options.AddPolicy(FrontendPolicy, policy => policy
         .WithOrigins(allowedOrigins)
+        .AllowCredentials()
         .AllowAnyHeader()
         .AllowAnyMethod()));
 
@@ -27,6 +43,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors(FrontendPolicy);
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
 
 app.Run();

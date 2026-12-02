@@ -1,0 +1,20 @@
+.auth-panel {
+  width: min(26rem, calc(100% - 2rem));
+  margin: clamp(2rem, 7vw, 6rem) auto;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+}
+.auth-panel h1 { font-size: 2rem; letter-spacing: -0.05em; }
+.auth-panel form { display: grid; gap: 0.5rem; margin-top: 1.25rem; }
+.auth-panel label { margin-top: 0.5rem; font-weight: 600; }
+.auth-panel input {
+  width: 100%; padding: 0.75rem; font: inherit;
+  border: 1px solid #8592a5; border-radius: 0.5rem;
+}
+.auth-panel p { margin-block: 1rem; line-height: 1.6; overflow-wrap: anywhere; }
+.auth-panel a { color: var(--accent); text-decoration: underline; }
+.auth-panel small { color: var(--muted); }
+.auth-panel [role='alert'] { color: #a32233; }
+.auth-panel button { margin-top: 0.75rem; cursor: pointer; font-family: inherit; }
+.auth-panel button:disabled { opacity: 0.65; cursor: wait; }

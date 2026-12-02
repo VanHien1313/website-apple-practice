@@ -7,9 +7,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 {
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductSpec> ProductSpecs => Set<ProductSpec>();
+    public DbSet<AppUser> Users => Set<AppUser>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<AppUser>(entity =>
+        {
+            entity.Property(u => u.Email).HasMaxLength(254);
+            entity.Property(u => u.NormalizedEmail).HasMaxLength(254);
+            entity.HasIndex(u => u.NormalizedEmail).IsUnique();
+        });
+
         modelBuilder.Entity<Product>(entity =>
         {
             entity.Property(p => p.Slug).HasMaxLength(100).IsRequired();

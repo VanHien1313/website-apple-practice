@@ -1,4 +1,5 @@
 import { Link, NavLink } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext.jsx';
 
 function Wordmark() {
   return (
@@ -9,6 +10,8 @@ function Wordmark() {
 }
 
 export default function SiteLayout({ pages, mainRef, children }) {
+  const { user, checking, sessionError } = useAuth();
+  const signedIn = user && !checking && !sessionError;
   return (
     <>
       <a className="skip-link" href="#main-content">Đến nội dung chính</a>
@@ -19,6 +22,7 @@ export default function SiteLayout({ pages, mainRef, children }) {
             {pages.map(({ path, label }) => (
               <NavLink key={path} to={path} end>{label}</NavLink>
             ))}
+            <NavLink to={signedIn ? '/account' : '/login'}>{signedIn ? 'Tài khoản' : 'Đăng nhập'}</NavLink>
           </nav>
         </div>
       </header>

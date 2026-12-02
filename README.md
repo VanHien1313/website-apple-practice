@@ -27,12 +27,15 @@ npm run dev
 | Sản phẩm | [http://localhost:3000/products](http://localhost:3000/products) |
 | Giới thiệu | [http://localhost:3000/about-us](http://localhost:3000/about-us) |
 | Quản lý sản phẩm (gọi API) | [http://localhost:3000/admin/products](http://localhost:3000/admin/products) |
+| Đăng ký | [http://localhost:3000/register](http://localhost:3000/register) |
+| Đăng nhập | [http://localhost:3000/login](http://localhost:3000/login) |
+| Tài khoản | [http://localhost:3000/account](http://localhost:3000/account) |
 
 Bấm **Giới thiệu** trong menu ở trang chủ, sau đó tải lại trang hoặc mở `/about-us` trực tiếp trong tab mới. Cả hai cách đều hiển thị trang Giới thiệu. `BrowserRouter` chọn trang theo URL và Vite ở chế độ SPA phục vụ `index.html` khi mở trực tiếp đường dẫn.
 
 Chạy `npm run build` để tạo bản build trong `dist/`.
 
-Địa chỉ API mặc định là `http://localhost:5080/api`. Muốn đổi, sao chép `.env.example` thành `.env.local` và sửa `VITE_API_URL`.
+Địa chỉ API mặc định là `http://localhost:5080/api`. Muốn đổi, đặt `VITE_API_URL` trong `.env.local` rồi khởi động lại Vite. Dùng cùng hostname cho hai ứng dụng và khai báo đúng origin của frontend trong `Cors:AllowedOrigins` để trình duyệt gửi cookie.
 
 ## Chạy backend (ASP.NET Core + EF Core)
 
@@ -43,17 +46,17 @@ cd backend/AuraApi
 
 # 1. Sửa chuỗi kết nối "DefaultConnection" trong appsettings.json cho khớp máy của bạn
 # 2. Cài công cụ dotnet-ef (chỉ làm một lần)
-dotnet tool install --global dotnet-ef
+dotnet tool install --global dotnet-ef --version 10.0.15
 
-# 3. Tạo migration và cập nhật database
-dotnet ef migrations add InitialCreate
+# 3. Áp dụng các migration có sẵn
+dotnet restore
 dotnet ef database update
 
 # 4. Chạy API tại http://localhost:5080
 dotnet run
 ```
 
-`dotnet ef migrations add` sinh thư mục `Migrations/` (nhớ commit thư mục này). `dotnet ef database update` tạo database `AuraDb`, các bảng `Products`, `ProductSpecs` và chèn 4 sản phẩm mẫu.
+`InitialCreate` tạo bảng sản phẩm và thông số cùng bốn sản phẩm mẫu. `AddUsers` tạo bảng người dùng và chỉ mục email duy nhất. Database mặc định của nhánh nộp là `AuraPractice3`. Khi thay đổi model, chạy `dotnet ef migrations add TenThayDoi` rồi `dotnet ef database update`. [Migration trong EF Core](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/)
 
 Các gói NuGet đã được khai báo sẵn trong `AuraApi.csproj`. Nếu tự tạo project mới, cài bằng:
 
@@ -66,11 +69,10 @@ dotnet add package Microsoft.EntityFrameworkCore.Design
 
 | Trường hợp | ConnectionStrings:DefaultConnection |
 | --- | --- |
-| SQL Server mặc định, đăng nhập Windows | `Server=localhost;Database=AuraDb;Trusted_Connection=True;TrustServerCertificate=True;` |
-| SQL Server Express | `Server=.\\SQLEXPRESS;Database=AuraDb;Trusted_Connection=True;TrustServerCertificate=True;` |
-| Đăng nhập SQL (sa) | `Server=localhost,1433;Database=AuraDb;User Id=sa;Password=<mật khẩu>;TrustServerCertificate=True;` |
+| SQL Server mặc định, đăng nhập Windows | `Server=localhost;Database=AuraPractice3;Trusted_Connection=True;TrustServerCertificate=True;` |
+| SQL Server Express (giá trị trong JSON) | `Server=.\\SQLEXPRESS;Database=AuraPractice3;Trusted_Connection=True;TrustServerCertificate=True;` |
 
-Không commit mật khẩu thật. Có thể cất bằng `dotnet user-secrets set "ConnectionStrings:DefaultConnection" "..."`.
+Cũng có thể đặt biến môi trường `ConnectionStrings__DefaultConnection` để chọn instance và database khi chạy API hoặc EF CLI.
 
 ### Các endpoint
 
@@ -81,8 +83,19 @@ Không commit mật khẩu thật. Có thể cất bằng `dotnet user-secrets s
 | POST | `/api/products` | Thêm sản phẩm | 201, 400, 409 |
 | PUT | `/api/products/{id}` | Cập nhật sản phẩm | 200, 400, 404, 409 |
 | DELETE | `/api/products/{id}` | Xóa sản phẩm | 204, 404 |
+| POST | `/api/auth/register` | Đăng ký bằng email và mật khẩu | 201, 400, 409 |
+| POST | `/api/auth/login` | Kiểm tra thông tin và cấp cookie phiên | 200, 400, 401 |
+| GET | `/api/auth/me` | Đọc hồ sơ theo cookie hiện tại | 200, 401 |
+| DELETE | `/api/auth/session` | Đăng xuất và xóa cookie | 204 |
 
 Có thể thử nhanh bằng file `backend/AuraApi/AuraApi.http` (Visual Studio hoặc VS Code với REST Client).
+
+## Thử luồng đăng ký và đăng nhập
+
+1. Chạy API và Vite trong hai terminal. Mở `/register`, nhập email và mật khẩu dài 8–128 ký tự. API chuẩn hóa email để kiểm tra trùng và dùng `PasswordHasher<AppUser>` trước khi lưu vào SQL Server.
+2. Sau khi đăng ký, trang đăng nhập điền sẵn email. Đăng nhập với mật khẩu vừa tạo. API truy vấn bảng `Users`, kiểm tra hash, cấp cookie HttpOnly và trả về `id`, `email`.
+3. Tại `/account`, tải lại trang. React Context đọc hồ sơ từ khóa `aura.profile` trong localStorage và xác minh lại với `GET /api/auth/me` trước khi hiển thị tài khoản.
+4. Bấm **Đăng xuất**, sau đó mở lại `/account`. Ứng dụng xóa hồ sơ lưu trong trình duyệt và chuyển về trang đăng nhập.
 
 ## Mã nguồn
 
@@ -93,13 +106,6 @@ Có thể thử nhanh bằng file `backend/AuraApi/AuraApi.http` (Visual Studio 
 - `src/pages/ManageProductsPage.jsx` là trang gọi API: xem danh sách, thêm, sửa, xóa sản phẩm.
 - `backend/AuraApi/Program.cs` đăng ký controller, DbContext, CORS. `Controllers/ProductsController.cs` chứa các endpoint, `Data/AppDbContext.cs` cấu hình EF Core, `Models/` là các entity, `Dtos/` là dữ liệu vào/ra của API.
 
-## Đưa lên GitHub
+## Nhánh nộp bài
 
-Sau khi đăng nhập GitHub, tạo một repository trống tại [New repository](https://github.com/new) và sao chép URL HTTPS của repository. Sau khi tạo commit đầu tiên, chạy các lệnh sau với URL thực tế.
-
-```bash
-git remote add origin https://github.com/USERNAME/REPOSITORY.git
-git push -u origin main
-```
-
-Tham khảo [cách đưa mã nguồn cục bộ lên GitHub](https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github) và [định tuyến khai báo của React Router](https://reactrouter.com/start/declarative/routing).
+Nhánh `codex/bai-thuc-hanh-3` kế thừa `bai-thuc-hanh-2` và thêm luồng tài khoản. Sau khi clone repository, chạy `git switch codex/bai-thuc-hanh-3` để mở bản nộp.
